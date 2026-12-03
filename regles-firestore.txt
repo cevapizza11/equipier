@@ -1,0 +1,69 @@
+rules_version = '2';
+
+// RÈGLES DU PROJET « pointagemarmitebleue » — mise à jour 03/12/2026
+// Ce projet sert à TROIS applis : POINTEUSE, PLANNING et ESPACE ÉQUIPIER.
+//   - Gérant (tmjumeaux@gmail.com, appareils activés) : accès total, comme avant.
+//   - Équipiers (téléphones perso) : connexion ANONYME, accès très limité :
+//       • lire SA fiche (pour vérifier son code PIN)
+//       • lire le planning et les absences (pour voir ses horaires et les créneaux à couvrir)
+//       • déposer ses demandes (congé, indispo, dépannage, échange) et son arrêt
+//     Il ne peut RIEN modifier dans le planning, la pointeuse ou les fiches.
+// Firestore Database → Règles → tout remplacer → Publier
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Le gérant : accès total (inchangé)
+    function gerant() {
+      return request.auth != null && request.auth.token.email == 'tmjumeaux@gmail.com';
+    }
+    // Un équipier connecté en anonyme depuis l'appli
+    function equipier() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    // Fiches équipiers : l'équipier lit UNE fiche à la fois (la sienne, via son QR),
+    // il ne peut pas lister toute l'équipe. Modification réservée au gérant.
+    match /employees/{id} {
+      allow get:   if gerant() || equipier();
+      allow list:  if gerant();
+      allow write: if gerant();
+    }
+
+    // Données sensibles (NIR, salaire, adresse, téléphone, email) : gérant seul
+    match /employees-private/{id} {
+      allow read, write: if gerant();
+    }
+
+    // Planning : l'équipier lit, seul le gérant écrit
+    match /marmite-planning/{doc} {
+      allow read:  if gerant() || equipier();
+      allow write: if gerant();
+    }
+
+    // Absences : l'équipier lit (pour les créneaux à couvrir), seul le gérant écrit
+    match /absences/{id} {
+      allow read:  if gerant() || equipier();
+      allow write: if gerant();
+    }
+
+    // Demandes des équipiers (congé, indispo, dépannage, échange) :
+    // l'équipier crée et consulte, le gérant valide/supprime
+    match /demandes/{id} {
+      allow read:   if gerant() || equipier();
+      allow create: if gerant() || equipier();
+      allow update, delete: if gerant();
+    }
+
+    // Arrêts de travail (photo = donnée médicale) :
+    // l'équipier DÉPOSE seulement, SEUL le gérant peut les lire
+    match /arrets/{id} {
+      allow create: if gerant() || equipier();
+      allow read, update, delete: if gerant();
+    }
+
+    // Tout le reste (punches, anomalies, settings, contrats-modeles, etc.) : gérant seul
+    match /{document=**} {
+      allow read, write: if gerant();
+    }
+  }
+}
