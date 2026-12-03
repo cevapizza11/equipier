@@ -139,7 +139,7 @@
         <div class="hello" id="h-hello">Bonjour</div>
         <div class="uname" id="h-name">—</div>
       </div>
-      <div class="build">v.03/12/2026 16:30<br><span id="h-conndot">●</span> en ligne</div>
+      <div class="build">v.03/12/2026 23:40<br><span id="h-conndot">●</span> en ligne</div>
     </div>
     <div class="stats">
       <div class="stat"><div class="ic">🗓️</div><div class="lb">Cette semaine</div><div class="vl" id="st-week">—</div></div>
@@ -191,7 +191,7 @@
       </button>
     </div>
     <div class="foot">
-      🔔 Notifications activées sur ce téléphone<br>
+      🔄 Mises à jour en direct quand l'appli est ouverte<br>
       <button onclick="deconnexion()">Déconnexion</button>
     </div>
   </div>
@@ -213,7 +213,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script>
 // ════════════════════════════════════════════════
-//  Moule & Smile — Espace équipier  ·  v.03/12/2026 16:30
+//  Moule & Smile — Espace équipier  ·  v.03/12/2026 23:40
 //  Projet Firebase : pointagemarmitebleue (partagé pointeuse + planning)
 // ════════════════════════════════════════════════
 firebase.initializeApp({
@@ -249,7 +249,8 @@ let EMP_ID = null;      // id de l'équipier (du QR)
 let EMP = null;         // sa fiche (employees/<id>)
 let PLAN = {};          // marmite-planning/state .plan
 let ABS = [];           // absences
-let DEMANDES = [];      // demandes
+let DEMANDES = [];      // mes demandes
+let OFFERS = [];        // créneaux proposés à l'échange par toute l'équipe
 let pinBuf = '';
 
 // ---------- POINT D'ENTRÉE ----------
@@ -374,6 +375,10 @@ function ecouter(){
   db.collection('demandes').where('empId','==',EMP_ID).onSnapshot(s=>{
     DEMANDES = s.docs.map(d=>({id:d.id,...d.data()})); rafraichir();
   }, e=>console.warn('dem',e));
+  // Créneaux proposés à l'échange par toute l'équipe (pour pouvoir en reprendre un)
+  db.collection('demandes').where('type','==','echange_offre').onSnapshot(s=>{
+    OFFERS = s.docs.map(d=>({id:d.id,...d.data()})); rafraichir();
+  }, e=>console.warn('offers',e));
 }
 
 // shifts d'un employé un jour donné
@@ -558,6 +563,18 @@ function vueEchange(){
       <div class="rt">${off?'<span class="pill wait">proposé ✓</span>':`<button class="btn sm" data-off="${m.key}" data-dk="${m.dk}" data-s="${m.sh.s}" data-e="${m.sh.e}" data-po="${esc(m.sh.poste||'')}">Proposer</button>`}</div></div>`;
   });
   h+=`</div>`;
+  // --- Reprendre un créneau proposé par l'équipe ---
+  const mesReprises=new Set(DEMANDES.filter(d=>d.type==='echange_reprise').map(d=>d.offreId));
+  const aReprendre=OFFERS.filter(o=>o.empId!==EMP_ID && (o.statut||'en_attente')==='en_attente' && o.dk>=todayIso);
+  h+=`<div class="card"><h4>Reprendre un créneau de l'équipe</h4>`;
+  if(!aReprendre.length) h+=`<div class="empty" style="padding:18px">Aucun créneau proposé par un collègue pour le moment.</div>`;
+  else aReprendre.sort((a,b)=>a.dk<b.dk?-1:a.dk>b.dk?1:a.s-b.s).forEach(o=>{
+    const pris=mesReprises.has(o.id);
+    h+=`<div class="slot"><div class="po">${POSTES[o.poste]||'🔹'}</div>
+      <div><div class="hr">${fT(o.s)} – ${fT(o.e)}</div><div class="mt">${esc(fDayShort(o.dk))} · ${esc(o.poste||'')} · proposé par ${esc(o.empNom||'un collègue')}</div></div>
+      <div class="rt">${pris?'<span class="pill wait">demandé ✓</span>':`<button class="btn sm" data-take="${o.id}" data-dk="${o.dk}" data-s="${o.s}" data-e="${o.e}" data-po="${esc(o.poste||'')}" data-nom="${esc(o.empNom||'')}">Je reprends</button>`}</div></div>`;
+  });
+  h+=`</div>`;
   return h;
 }
 
@@ -642,6 +659,11 @@ function bindForms(v){
     document.querySelectorAll('[data-off]').forEach(b=>b.onclick=async()=>{
       b.disabled=true;
       try{ await envoyer({type:'echange_offre',key:b.dataset.off,dk:b.dataset.dk,s:+b.dataset.s,e:+b.dataset.e,poste:b.dataset.po}); toast('Créneau proposé à l\'échange ✓'); }
+      catch(err){ toast('Échec.'); b.disabled=false; }
+    });
+    document.querySelectorAll('[data-take]').forEach(b=>b.onclick=async()=>{
+      b.disabled=true;
+      try{ await envoyer({type:'echange_reprise',offreId:b.dataset.take,dk:b.dataset.dk,s:+b.dataset.s,e:+b.dataset.e,poste:b.dataset.po,offreNom:b.dataset.nom}); toast('Demande envoyée ✓ Le responsable valide.'); }
       catch(err){ toast('Échec.'); b.disabled=false; }
     });
   }
