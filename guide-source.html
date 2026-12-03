@@ -1,0 +1,91 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<style>
+  @page{size:A4;margin:16mm 15mm}
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1c1c1c;font-size:11.5px;line-height:1.5;margin:0}
+  h1{font-size:23px;color:#0d0d0d;margin:0 0 2px}
+  .gold{color:#b8913f}
+  .sub{color:#888;font-size:12px;margin-bottom:2px}
+  .stamp{color:#aaa;font-size:10px;margin-bottom:16px}
+  h2{font-size:15px;color:#0d0d0d;border-bottom:2px solid #d4af37;padding-bottom:4px;margin:20px 0 9px}
+  h3{font-size:12.5px;margin:13px 0 4px;color:#333}
+  p{margin:5px 0}
+  ul{margin:5px 0 5px 2px;padding-left:18px}
+  li{margin:3px 0}
+  table{border-collapse:collapse;width:100%;margin:8px 0;font-size:10.8px}
+  th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:#f4efe3;color:#6b5420}
+  code{background:#f3f3f3;border:1px solid #e3e3e3;border-radius:4px;padding:1px 4px;font-size:10.5px}
+  .box{background:#faf7ef;border:1px solid #e8dcbf;border-radius:8px;padding:10px 12px;margin:10px 0}
+  .warn{background:#fdf2f2;border:1px solid #f0cccc;border-radius:8px;padding:10px 12px;margin:10px 0}
+  .tag{display:inline-block;background:#0d0d0d;color:#d4af37;border-radius:5px;padding:1px 7px;font-size:10px;font-weight:700}
+  .small{color:#888;font-size:10px}
+</style></head><body>
+
+<h1>Moule <span class="gold">&amp;</span> Smile — <span class="gold">Espace équipier</span></h1>
+<div class="sub">Guide de l'application (fonctionnement, réglages, règles)</div>
+<div class="stamp">Version du guide : 03/12/2026 · Appli en ligne : https://cevapizza11.github.io/equipier/</div>
+
+<h2>1. À quoi ça sert</h2>
+<p>L'Espace équipier est l'application sur le <b>téléphone personnel de chaque équipier</b>. Elle se branche sur les mêmes données que la Pointeuse et le Planning (projet Firebase <code>pointagemarmitebleue</code>). L'équipier y voit son planning et envoie ses demandes ; le responsable les valide depuis le Planning.</p>
+<table>
+  <tr><th>Tuile</th><th>Ce que l'équipier fait</th><th>Où ça arrive</th></tr>
+  <tr><td>🗓️ Mes horaires</td><td>Voit son planning des 2 prochaines semaines (postes + heures)</td><td>Lecture du Planning</td></tr>
+  <tr><td>🏖️ Congés &amp; indispos</td><td>Demande un congé / signale une indisponibilité</td><td>Onglet « Demandes » du Planning</td></tr>
+  <tr><td>🆘 Dépannage</td><td>Voit les créneaux des collègues absents et se propose</td><td>Onglet « Demandes »</td></tr>
+  <tr><td>🔄 Échange de créneau</td><td>Propose un de ses créneaux à l'échange</td><td>Onglet « Demandes »</td></tr>
+  <tr><td>📥 Administratif</td><td>Envoie la photo de son arrêt de travail</td><td>Onglet « Demandes » › Arrêts</td></tr>
+  <tr><td>📨 Mes demandes</td><td>Suit le statut de ses demandes (en attente / acceptée / refusée)</td><td>—</td></tr>
+</table>
+
+<h2>2. Comment un équipier installe son espace</h2>
+<ol>
+  <li>Sur la <b>Pointeuse</b>, ouvrir la fiche de l'équipier (onglet Équipe › modifier). Un <b>QR code</b> s'affiche au-dessus de sa photo.</li>
+  <li>L'équipier <b>scanne le QR</b> avec son téléphone → l'appli s'ouvre à son nom.</li>
+  <li>Au 1<sup>er</sup> accès, il tape son <b>code PIN à 4 chiffres</b> (le même que la Pointeuse). Ce code prouve que c'est bien lui.</li>
+  <li>Ensuite, c'est <b>mémorisé sur son téléphone</b> : accès direct. Il peut « Ajouter à l'écran d'accueil » pour l'avoir comme une appli.</li>
+</ol>
+<div class="box"><b>Important :</b> l'équipier doit d'abord avoir créé son code PIN sur la Pointeuse (en pointant une première fois). Sans PIN, l'appli lui demande de le faire.</div>
+
+<h2>3. Côté responsable — valider les demandes</h2>
+<p>Dans le <b>Planning</b>, un nouvel onglet <span class="tag">📨 Demandes</span> apparaît (une pastille rouge indique le nombre à traiter).</p>
+<ul>
+  <li><b>Congé</b> → bouton <i>« Accepter + créer l'absence »</i> : accepte la demande ET crée automatiquement l'absence (type Congés payés ou Sans solde) dans l'onglet Absences.</li>
+  <li><b>Indispo / Dépannage / Échange</b> → <i>Accepter</i> ou <i>Refuser</i> (met à jour le statut ; tu places ensuite le créneau à la main si besoin).</li>
+  <li><b>Arrêt de travail</b> → la photo est affichée (clic pour l'agrandir). Bouton <i>« Créer l'absence maladie »</i> (crée l'absence type Arrêt maladie) ou <i>« Marquer traité »</i>.</li>
+  <li>Le bouton <i>« Tout l'historique »</i> affiche aussi les demandes déjà traitées.</li>
+</ul>
+
+<h2>4. Réglages à faire une seule fois (Firebase)</h2>
+<p>Projet Firebase : <code>pointagemarmitebleue</code> (propriétaire : cevapizza11@gmail.com).</p>
+<h3>a) Connexion « Anonyme »</h3>
+<p>Authentication › Méthode de connexion › <b>Anonyme = Activé</b>. Et Authentication › Paramètres › Actions utilisateur › <b>« Activer la création (inscription) » cochée</b> (sinon erreur <code>admin-restricted-operation</code>).</p>
+<h3>b) Règles Firestore</h3>
+<p>Firestore › Règles : utiliser le fichier <code>regles-firestore.txt</code> (dans le dépôt <code>equipier</code>). Résumé :</p>
+<ul>
+  <li>Le gérant (tmjumeaux@gmail.com) garde un accès total.</li>
+  <li>L'équipier (anonyme) peut seulement : lire SA fiche, lire le planning et les absences, déposer ses demandes et son arrêt.</li>
+  <li>Il ne peut <b>pas</b> lister toute l'équipe, ni lire les données privées, ni modifier le planning. L'arrêt (donnée médicale) n'est lisible que par le gérant.</li>
+</ul>
+
+<h2>5. Règles &amp; sécurité</h2>
+<ul>
+  <li><b>Identité</b> : lien perso par équipier (<code>…/equipier/#moi/&lt;id&gt;</code>) + code PIN de la Pointeuse. Pas de mot de passe à retenir.</li>
+  <li><b>Collections utilisées</b> : <code>employees</code> (lecture fiche), <code>marmite-planning</code> (planning), <code>absences</code>, <code>demandes</code> (congé/indispo/dépannage/échange), <code>arrets</code> (médical, gérant seul).</li>
+  <li><b>Garde-fou confidentialité</b> : un équipier lit une fiche à la fois (pas la liste de l'équipe) ; les arrêts ne sont lisibles que par le responsable.</li>
+</ul>
+<div class="warn"><b>Limite connue (V1) :</b> l'arrêt de travail arrive dans le Planning (onglet Demandes), mais n'est <b>pas encore copié automatiquement dans le dossier Drive</b> de l'équipier. Prévu en V2 (petit connecteur Drive). Point de sécurité : les codes PIN à 4 chiffres ne sont pas « blindés » ; la vraie protection est que le responsable valide chaque demande. Un mini-serveur (Cloud Function) pourra être ajouté en V2 si besoin.</div>
+
+<h2>6. Fichiers de l'appli (dépôt GitHub <code>equipier</code>)</h2>
+<table>
+  <tr><th>Fichier</th><th>Rôle</th></tr>
+  <tr><td><code>index.html</code></td><td>L'application entière</td></tr>
+  <tr><td><code>sw.js</code></td><td>Service worker (installation / hors-ligne). Changer le numéro de cache à chaque livraison.</td></tr>
+  <tr><td><code>manifest.json</code></td><td>Icône et nom de l'appli installée</td></tr>
+  <tr><td><code>icon-equipier.png / -180.png</code></td><td>Icônes</td></tr>
+  <tr><td><code>regles-firestore.txt</code></td><td>Les règles Firestore à coller dans la console</td></tr>
+  <tr><td><code>guide-equipier.pdf</code></td><td>Ce guide</td></tr>
+</table>
+<p class="small">Horodatage de build visible en haut de l'appli (format v.JJ/MM/AAAA HH:MM) pour vérifier la version déployée.</p>
+
+</body></html>
