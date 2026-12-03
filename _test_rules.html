@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Test</title>
+<style>body{font-family:monospace;background:#111;color:#eee;padding:16px;font-size:15px;white-space:pre-wrap}.ok{color:#4ade80}.ko{color:#f87171}.w{color:#fbbf24}</style></head><body>
+<div id="log">Demarrage...</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script>
+const L=document.getElementById('log');function line(t,c){L.innerHTML+='\n'+(c?'<span class="'+c+'">':'')+t+(c?'</span>':'');}
+firebase.initializeApp({apiKey:"AIzaSyBZ03rRzX8DL5Xgqn7U1p8PfiL83Zqtmvc",authDomain:"pointagemarmitebleue.firebaseapp.com",projectId:"pointagemarmitebleue",storageBucket:"pointagemarmitebleue.firebasestorage.app",messagingSenderId:"483578019330",appId:"1:483578019330:web:f15b69bfd7d652b773711b"});
+const db=firebase.firestore();
+(async()=>{
+ try{await firebase.auth().signInAnonymously();line('1) Connexion anonyme : OK','ok');}catch(e){line('1) Anonyme ECHEC '+e.code,'ko');return;}
+ try{const s=await db.collection('marmite-planning').doc('state').get();line('2) Lire planning : OK (existe='+s.exists+' jours='+(s.exists?Object.keys((s.data()||{}).plan||{}).length:0)+')','ok');}catch(e){line('2) Lire planning ECHEC '+e.code,'ko');}
+ try{const a=await db.collection('absences').limit(3).get();line('3) Lire absences : OK ('+a.size+')','ok');}catch(e){line('3) Lire absences ECHEC '+e.code,'ko');}
+ try{const em=await db.collection('employees').limit(3).get();line('4) LISTER employees : AUTORISE (ne devrait PAS) size='+em.size,'ko');}catch(e){line('4) Lister employees : refuse OK ('+e.code+')','ok');}
+ try{await db.collection('employees-private').limit(1).get();line('5) Lire prive : AUTORISE (ne devrait PAS)','ko');}catch(e){line('5) Lire prive : refuse OK ('+e.code+')','ok');}
+ try{await db.collection('marmite-planning').doc('state').update({_hack:'x'});line('6) Ecrire planning : AUTORISE (ne devrait PAS)','ko');}catch(e){line('6) Ecrire planning : refuse OK ('+e.code+')','ok');}
+ try{const r=await db.collection('demandes').add({test:true,empId:'TEST',createdAt:firebase.firestore.FieldValue.serverTimestamp()});line('7) Deposer demande : OK','ok');window._rid=r.id;}catch(e){line('7) Deposer demande ECHEC '+e.code,'ko');}
+ try{const r=await db.collection('arrets').add({test:true,empId:'TEST',createdAt:firebase.firestore.FieldValue.serverTimestamp()});line('8) Deposer arret : OK','ok');}catch(e){line('8) Deposer arret ECHEC '+e.code,'ko');}
+ line('\n=== FIN ===','w');
+})();
+</script></body></html>
