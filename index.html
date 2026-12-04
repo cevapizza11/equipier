@@ -139,7 +139,7 @@
         <div class="hello" id="h-hello">Bonjour</div>
         <div class="uname" id="h-name">—</div>
       </div>
-      <div class="build">v.03/12/2026 23:40<br><span id="h-conndot">●</span> en ligne</div>
+      <div class="build">v.04/12/2026 07:25<br><span id="h-conndot">●</span> en ligne</div>
     </div>
     <div class="stats">
       <div class="stat"><div class="ic">🗓️</div><div class="lb">Cette semaine</div><div class="vl" id="st-week">—</div></div>
@@ -213,7 +213,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script>
 // ════════════════════════════════════════════════
-//  Moule & Smile — Espace équipier  ·  v.03/12/2026 23:40
+//  Moule & Smile — Espace équipier  ·  v.04/12/2026 07:25
 //  Projet Firebase : pointagemarmitebleue (partagé pointeuse + planning)
 // ════════════════════════════════════════════════
 firebase.initializeApp({
@@ -407,9 +407,8 @@ function rafraichir(){
   const cp=ABS.filter(a=>a.empId===EMP_ID && (a.type==='CP') && (a.start||'').slice(0,4)==String(y)).length;
   $('st-conge').textContent = cp? cp+' période'+(cp>1?'s':''):'0';
   // badges
-  const openCount=compteDepannage();
-  setBadge('bd-dep',openCount);
-  setBadge('bd-ech',DEMANDES.filter(d=>d.type==='echange_offre'&&d.statut==='en_attente').length? 0:0); // propres offres non comptées
+  setBadge('bd-dep',compteDepannage());
+  setBadge('bd-ech',compteEchange());
   setBadge('bd-dem',DEMANDES.filter(d=>d.statut==='en_attente').length);
   // si une vue est ouverte, la redessiner
   if(curView) renderView(curView);
@@ -444,6 +443,12 @@ function compteDepannage(){
   // nombre de créneaux à couvrir pour lesquels je n'ai pas déjà postulé
   const pris=new Set(DEMANDES.filter(d=>d.type==='depannage').map(d=>d.key));
   return creneauxACouvrir().filter(c=>!pris.has(c.key)).length;
+}
+function compteEchange(){
+  // nombre de créneaux proposés par l'équipe que je peux reprendre (hors les miens, hors déjà demandés)
+  const todayIso=iso(new Date());
+  const mesReprises=new Set(DEMANDES.filter(d=>d.type==='echange_reprise').map(d=>d.offreId));
+  return OFFERS.filter(o=>o.empId!==EMP_ID && (o.statut||'en_attente')==='en_attente' && o.dk>=todayIso && !mesReprises.has(o.id)).length;
 }
 
 // ════════════════════════════════════════════════
