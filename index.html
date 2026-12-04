@@ -149,7 +149,7 @@
         <div class="hello" id="h-hello">Bonjour</div>
         <div class="uname" id="h-name">—</div>
       </div>
-      <div class="build">v.04/12/2026 10:15<br><span id="h-conndot">●</span> en ligne</div>
+      <div class="build">v.04/12/2026 10:25<br><span id="h-conndot">●</span> en ligne</div>
     </div>
     <div class="stats">
       <div class="stat"><div class="ic">🗓️</div><div class="lb">Cette semaine</div><div class="vl" id="st-week">—</div></div>
@@ -199,6 +199,12 @@
         <div class="td">Suivre mes demandes en cours</div>
         <div class="badge hidden" id="bd-dem">0</div>
       </button>
+      <button class="tile hidden" id="tile-chef" onclick="ouvrirValidation()" style="grid-column:1 / -1">
+        <div class="bar" style="background:var(--gold)"></div>
+        <div class="tic">👑</div>
+        <div class="tt">VALIDER LES DEMANDES</div>
+        <div class="td">Accepter ou refuser les demandes de l'équipe (ouvre le planning)</div>
+      </button>
     </div>
     <div id="notif-bar" style="margin-top:16px"></div>
     <div class="foot">
@@ -224,7 +230,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script>
 // ════════════════════════════════════════════════
-//  Moule & Smile — Espace équipier  ·  v.04/12/2026 10:15
+//  Moule & Smile — Espace équipier  ·  v.04/12/2026 10:25
 //  Projet Firebase : pointagemarmitebleue (partagé pointeuse + planning)
 // ════════════════════════════════════════════════
 firebase.initializeApp({
@@ -376,11 +382,12 @@ function entrer(){
   $('h-av').innerHTML = avatar(EMP);
   const hr = new Date().getHours();
   $('h-hello').textContent = hr<12?'Bonjour':(hr<18?'Bon après-midi':'Bonsoir');
-  if(estChef()){ $('h-hello').textContent = '👑 Mode responsable'; }
+  if(estChef()){ $('h-hello').textContent = '👑 Mode responsable'; $('tile-chef').classList.remove('hidden'); }
   ecouter();
   initNotifs();
 }
 function estChef(){ return EMP && (EMP.role==='chef' || EMP.isManager===true); }
+function ouvrirValidation(){ window.open('https://cevapizza11.github.io/planningmarmite/#demandes', '_blank'); }
 
 // ---------- LISTENERS FIRESTORE ----------
 function ecouter(){
