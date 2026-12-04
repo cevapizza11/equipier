@@ -128,6 +128,16 @@
 <div id="s-bad" class="screen hidden">
   <div class="logo">Moule &amp; Smile<small>ESPACE ÉQUIPIER</small></div>
   <div class="sub" id="bad-msg">Lien non reconnu.</div>
+  <div id="bad-actions"></div>
+</div>
+
+<!-- SCANNER QR (caméra) -->
+<div id="s-scan" style="position:fixed;inset:0;z-index:80;background:#000;display:none;flex-direction:column">
+  <video id="scan-video" playsinline muted style="flex:1;width:100%;object-fit:cover;background:#000"></video>
+  <div style="position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 16px) 18px 16px;text-align:center;color:#fff;font-size:15px;background:linear-gradient(#000a,transparent)">Vise le QR code de ta fiche</div>
+  <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:230px;height:230px;border:3px solid var(--gold);border-radius:18px;box-shadow:0 0 0 2000px rgba(0,0,0,.45)"></div>
+  <button onclick="fermerScanner()" style="position:absolute;bottom:calc(env(safe-area-inset-bottom) + 26px);left:50%;transform:translateX(-50%);background:#fff;color:#111;border:none;border-radius:14px;padding:13px 26px;font-size:16px;font-weight:700">Annuler</button>
+  <div id="scan-err" style="position:absolute;bottom:calc(env(safe-area-inset-bottom) + 86px);left:0;right:0;text-align:center;color:#f87171;font-size:13px"></div>
 </div>
 
 <!-- ACCUEIL -->
@@ -139,7 +149,7 @@
         <div class="hello" id="h-hello">Bonjour</div>
         <div class="uname" id="h-name">—</div>
       </div>
-      <div class="build">v.04/12/2026 09:10<br><span id="h-conndot">●</span> en ligne</div>
+      <div class="build">v.04/12/2026 10:15<br><span id="h-conndot">●</span> en ligne</div>
     </div>
     <div class="stats">
       <div class="stat"><div class="ic">🗓️</div><div class="lb">Cette semaine</div><div class="vl" id="st-week">—</div></div>
@@ -214,7 +224,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script>
 // ════════════════════════════════════════════════
-//  Moule & Smile — Espace équipier  ·  v.04/12/2026 09:10
+//  Moule & Smile — Espace équipier  ·  v.04/12/2026 10:15
 //  Projet Firebase : pointagemarmitebleue (partagé pointeuse + planning)
 // ════════════════════════════════════════════════
 firebase.initializeApp({
@@ -278,7 +288,8 @@ auth.onAuthStateChanged(async user=>{
   EMP_ID = parseEmpId();
   if(!EMP_ID){
     show('s-bad');
-    $('bad-msg').innerHTML = "Pour installer ton espace, scanne le QR code sur ta fiche dans la pointeuse du restaurant.";
+    $('bad-msg').innerHTML = "Pour installer ton espace, scanne le QR code de ta fiche (sur la pointeuse du restaurant).";
+    $('bad-actions').innerHTML = `<button class="btn" style="max-width:280px;margin:18px auto 0" onclick="ouvrirScanner()">📷 Scanner le QR code</button>`;
     return;
   }
   try{ localStorage.setItem('eq_empId', EMP_ID); }catch(e){}
@@ -716,6 +727,48 @@ function deconnexion(){
   if(!confirm('Déconnecter cet appareil ? Tu devras re-scanner le QR et retaper ton code.')) return;
   try{ localStorage.removeItem('eq_ok_'+EMP_ID); localStorage.removeItem('eq_empId'); }catch(e){}
   location.hash=''; location.reload();
+}
+
+// ---------- SCANNER QR (caméra intégrée) ----------
+let _scanStream=null, _scanRAF=null;
+function chargerJsQR(){
+  return new Promise((ok,ko)=>{
+    if(window.jsQR) return ok();
+    const s=document.createElement('script'); s.src='jsQR.js';
+    s.onload=()=>ok(); s.onerror=()=>ko(); document.head.appendChild(s);
+  });
+}
+async function ouvrirScanner(){
+  try{ await chargerJsQR(); }catch(e){ alert("Scanner indisponible, réessaie."); return; }
+  const v=$('scan-video'); $('scan-err').textContent='';
+  try{ _scanStream=await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ideal:'environment'} }, audio:false }); }
+  catch(e){ alert("Autorise l'accès à la caméra pour scanner, puis réessaie."); return; }
+  $('s-scan').style.display='flex';
+  v.srcObject=_scanStream; await v.play().catch(()=>{});
+  const c=document.createElement('canvas'), ctx=c.getContext('2d',{willReadFrequently:true});
+  function tick(){
+    if(!_scanStream) return;
+    if(v.readyState===v.HAVE_ENOUGH_DATA && v.videoWidth){
+      c.width=v.videoWidth; c.height=v.videoHeight; ctx.drawImage(v,0,0,c.width,c.height);
+      let img=null; try{ img=ctx.getImageData(0,0,c.width,c.height); }catch(e){}
+      if(img){ const r=window.jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'}); if(r&&r.data){ const id=extraireId(r.data); if(id){ return onScan(id); } } }
+    }
+    _scanRAF=requestAnimationFrame(tick);
+  }
+  _scanRAF=requestAnimationFrame(tick);
+}
+function extraireId(txt){ const m=String(txt).match(/moi\/([^\/?&#\s]+)/); return m?decodeURIComponent(m[1]):null; }
+function fermerScanner(){
+  if(_scanRAF){ cancelAnimationFrame(_scanRAF); _scanRAF=null; }
+  if(_scanStream){ _scanStream.getTracks().forEach(t=>t.stop()); _scanStream=null; }
+  $('s-scan').style.display='none';
+}
+function onScan(id){
+  fermerScanner();
+  try{ localStorage.setItem('eq_empId', id); }catch(e){}
+  EMP_ID=id; try{ location.hash='#moi/'+id; }catch(e){}
+  show('s-splash'); $('splash-msg').textContent='Chargement de ta fiche…';
+  chargerEmp();
 }
 
 // ---------- NOTIFICATIONS PUSH ----------
