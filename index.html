@@ -139,7 +139,7 @@
         <div class="hello" id="h-hello">Bonjour</div>
         <div class="uname" id="h-name">—</div>
       </div>
-      <div class="build">v.04/12/2026 07:25<br><span id="h-conndot">●</span> en ligne</div>
+      <div class="build">v.04/12/2026 09:10<br><span id="h-conndot">●</span> en ligne</div>
     </div>
     <div class="stats">
       <div class="stat"><div class="ic">🗓️</div><div class="lb">Cette semaine</div><div class="vl" id="st-week">—</div></div>
@@ -190,8 +190,8 @@
         <div class="badge hidden" id="bd-dem">0</div>
       </button>
     </div>
+    <div id="notif-bar" style="margin-top:16px"></div>
     <div class="foot">
-      🔄 Mises à jour en direct quand l'appli est ouverte<br>
       <button onclick="deconnexion()">Déconnexion</button>
     </div>
   </div>
@@ -211,9 +211,10 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script>
 // ════════════════════════════════════════════════
-//  Moule & Smile — Espace équipier  ·  v.04/12/2026 07:25
+//  Moule & Smile — Espace équipier  ·  v.04/12/2026 09:10
 //  Projet Firebase : pointagemarmitebleue (partagé pointeuse + planning)
 // ════════════════════════════════════════════════
 firebase.initializeApp({
@@ -226,6 +227,9 @@ firebase.initializeApp({
 });
 const db = firebase.firestore();
 const auth = firebase.auth();
+const VAPID_KEY = "BHizmBqrUyktloCK35xyeQ_EQ9UI2SUEqtzROJvqqGSmHQUXjoZu6_PyA2Ha17MIG2wZOD9-CsaK8mw3rm3Y-ps";
+let messaging = null;
+try{ if(firebase.messaging.isSupported && firebase.messaging.isSupported()) messaging = firebase.messaging(); }catch(e){ messaging = null; }
 
 // ---------- UTILS ----------
 const JK = ['dim','lun','mar','mer','jeu','ven','sam'];
@@ -361,8 +365,11 @@ function entrer(){
   $('h-av').innerHTML = avatar(EMP);
   const hr = new Date().getHours();
   $('h-hello').textContent = hr<12?'Bonjour':(hr<18?'Bon après-midi':'Bonsoir');
+  if(estChef()){ $('h-hello').textContent = '👑 Mode responsable'; }
   ecouter();
+  initNotifs();
 }
+function estChef(){ return EMP && (EMP.role==='chef' || EMP.isManager===true); }
 
 // ---------- LISTENERS FIRESTORE ----------
 function ecouter(){
@@ -711,7 +718,45 @@ function deconnexion(){
   location.hash=''; location.reload();
 }
 
-// ---------- SERVICE WORKER ----------
+// ---------- NOTIFICATIONS PUSH ----------
+function estStandalone(){ return (window.navigator.standalone===true) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches); }
+function estIOS(){ return /iPad|iPhone|iPod/.test(navigator.userAgent); }
+function majNotifBar(html){ const b=$('notif-bar'); if(b) b.innerHTML=html; }
+function initNotifs(){
+  if(!messaging || !('Notification' in window)){
+    if(estIOS() && !estStandalone())
+      majNotifBar(`<div class="info" style="font-size:12px">Pour recevoir les notifications : appuie sur <b>Partager</b> puis <b>« Sur l'écran d'accueil »</b>, et rouvre l'appli depuis l'icône.</div>`);
+    return;
+  }
+  const p = Notification.permission;
+  if(p==='granted'){ enregistrerToken(); majNotifBar(`<div class="info" style="font-size:12px;color:var(--green)">🔔 Notifications activées sur ce téléphone</div>`); }
+  else if(p==='denied'){ majNotifBar(`<div class="info" style="font-size:12px">🔕 Notifications bloquées. Réactive-les dans les réglages de ton téléphone pour ce site.</div>`); }
+  else { majNotifBar(`<button class="btn" style="margin-top:0" onclick="activerNotifs()">🔔 Activer les notifications</button>`); }
+}
+async function activerNotifs(){
+  try{
+    if(estIOS() && !estStandalone()){ alert("Sur iPhone : ajoute d'abord l'appli à ton écran d'accueil (Partager ▸ Sur l'écran d'accueil), puis rouvre-la depuis l'icône."); return; }
+    const perm = await Notification.requestPermission();
+    if(perm!=='granted'){ initNotifs(); return; }
+    await enregistrerToken();
+    toast('Notifications activées ✓'); initNotifs();
+  }catch(e){ toast("Impossible d'activer les notifications ici."); }
+}
+async function enregistrerToken(){
+  if(!messaging) return;
+  try{
+    const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+    const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+    if(!token) return;
+    const role = estChef() ? 'chef' : 'equipier';
+    const data = { token, empId:EMP_ID, empNom:empNom(), role, plateforme:(estIOS()?'ios':'autre'), updatedAt:firebase.firestore.FieldValue.serverTimestamp() };
+    let docId=null; try{ docId=localStorage.getItem('eq_tokenDoc'); }catch(e){}
+    if(docId){ await db.collection('pushTokens').doc(docId).set(data, {merge:true}); }
+    else { const ref=await db.collection('pushTokens').add(data); try{ localStorage.setItem('eq_tokenDoc', ref.id); }catch(e){} }
+  }catch(e){ console.warn('token', e); }
+}
+
+// ---------- SERVICE WORKER (cache appli) ----------
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 </script>
 </body>

@@ -61,6 +61,12 @@ service cloud.firestore {
       allow read, update, delete: if gerant();
     }
 
+    // Jetons de notification push : l'équipier enregistre/maj le sien ; lecture/suppression côté serveur (gérant)
+    match /pushTokens/{id} {
+      allow create, update: if gerant() || equipier();
+      allow read, delete: if gerant();
+    }
+
     // Tout le reste (punches, anomalies, settings, contrats-modeles, etc.) : gérant seul
     match /{document=**} {
       allow read, write: if gerant();

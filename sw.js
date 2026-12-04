@@ -1,6 +1,6 @@
 // Service worker — Moule & Smile Espace équipier
 // Change CACHE à chaque livraison pour forcer la mise à jour chez les équipiers
-const CACHE = 'eq-v2026-12-04-01';
+const CACHE = 'eq-v2026-12-04-02';
 const ASSETS = [
   './',
   './index.html',
