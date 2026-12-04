@@ -1,7 +1,7 @@
 {
   "name": "notifications-moule-smile",
   "description": "Notifications push (FCM) pour l'Espace equipier",
-  "engines": { "node": "20" },
+  "engines": { "node": "22" },
   "main": "index.js",
   "private": true,
   "dependencies": {
