@@ -36,7 +36,7 @@
   <tr><td>🔄 Échange de créneau</td><td>Propose un de ses créneaux à l'échange</td><td>Onglet « Demandes »</td></tr>
   <tr><td>📥 Administratif</td><td>Envoie la photo de son arrêt de travail</td><td>Onglet « Demandes » › Arrêts</td></tr>
   <tr><td>📨 Mes demandes</td><td>Suit le statut de ses demandes (en attente / acceptée / refusée)</td><td>—</td></tr>
-  <tr><td>📘 Livret d'accueil &amp; hygiène</td><td>Lit le livret (8 rubriques) et les 5 fiches hygiène, puis appuie sur « J'ai lu et j'accepte »</td><td>Recrutement : étape Démarrage (case cochée toute seule) et Réglages › Livret</td></tr>
+  <tr><td>📘 Livret d'accueil &amp; hygiène</td><td>Lit le livret (8 rubriques) et les 5 fiches hygiène, puis signe au doigt et appuie sur « J'ai lu et j'accepte »</td><td>Recrutement : étape Démarrage (case cochée toute seule) et Réglages › Livret</td></tr>
 </table>
 
 <h2>2. Comment un équipier installe son espace (self-service)</h2>
@@ -62,7 +62,8 @@
 <ul>
   <li>La tuile <b>📘 Livret d'accueil &amp; hygiène</b> affiche une pastille rouge <b>« À lire »</b> tant que l'équipier n'a pas validé la version en cours.</li>
   <li>Rubriques du livret : Bienvenue, Le restaurant et les contacts, Ton poste et le service, Horaires/pointage/pauses/repas, Tenue, Règles de la maison, Sécurité, Paie/congés/médecine du travail. Fiches hygiène : mains/tenue/santé, températures, moules, friture et allergènes, DLC/nettoyage/HACCP.</li>
-  <li>En bas : case à cocher + bouton <b>« J'ai lu et j'accepte »</b>. La validation (nom, date, version) est enregistrée dans Firestore <code>livret-lectures</code>.</li>
+  <li>En bas : case à cocher, <b>signature au doigt</b> dans le cadre blanc (obligatoire) et bouton <b>« J'ai lu et j'accepte »</b>. La validation (nom, date, heure, signature, appareil, texte exact accepté) est enregistrée dans Firestore <code>livret-lectures</code>.</li>
+  <li>Recrutement en fait une <b>attestation PDF signée</b>, rangée dans le dossier Drive de l'équipier.</li>
   <li><b>Modifier le texte</b> : appli <b>Recrutement › ⚙️ Réglages › « Modifier le livret / voir les validations »</b>. « Publier » crée une nouvelle version : tous les équipiers voient de nouveau « À lire » et doivent revalider. « Corriger une faute » enregistre sans redemander la validation.</li>
   <li>Dans Recrutement, à l'étape <b>Démarrage</b>, la case « Livret d'accueil » se coche toute seule quand l'équipier a validé.</li>
   <li>La <b>formation hygiène du premier jour</b> se fait toujours en vrai avec Thomas (document « Formation hygiène » + quiz + attestation papier signée) : le livret dans l'appli sert de rappel.</li>

@@ -157,7 +157,7 @@
         <div class="hello" id="h-hello">Bonjour</div>
         <div class="uname" id="h-name">—</div>
       </div>
-      <div class="build">v.13/12/2026 13:59<br><span id="h-conndot">●</span> en ligne</div>
+      <div class="build">v.13/12/2026 15:08<br><span id="h-conndot">●</span> en ligne</div>
     </div>
     <div class="stats">
       <div class="stat"><div class="ic">🗓️</div><div class="lb">Cette semaine</div><div class="vl" id="st-week">—</div></div>
@@ -246,7 +246,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script>
 // ════════════════════════════════════════════════
-//  Moule & Smile — Espace équipier  ·  v.13/12/2026 13:59
+//  Moule & Smile — Espace équipier  ·  v.13/12/2026 15:08
 //  Projet Firebase : pointagemarmitebleue (partagé pointeuse + planning)
 // ════════════════════════════════════════════════
 firebase.initializeApp({
@@ -442,12 +442,38 @@ function vueLivret(){
     <h3>Livret d'accueil</h3>${bloc('livret')}
     <h3>Hygiène et sécurité alimentaire</h3>${bloc('hygiene')}
     ${ok?'':`<div class="card" style="margin-top:16px"><label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45"><input type="checkbox" id="liv-ok" style="width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--gold)"> J'ai lu le livret d'accueil et les règles d'hygiène, je les ai compris et je m'engage à les respecter.</label>
-    <button class="btn" onclick="validerLivret()">✅ J'ai lu et j'accepte</button></div>`}
+    <label class="fl" style="margin-top:14px">Ta signature (avec le doigt)</label>
+    <canvas id="liv-sig" style="width:100%;height:150px;background:#fff;border-radius:10px;touch-action:none;display:block"></canvas>
+    <button class="btn ghost sm" style="margin-top:8px" onclick="effacerSig()">Effacer la signature</button>
+    <button class="btn" onclick="validerLivret()">✅ J'ai lu et j'accepte</button>
+    <div class="info" style="margin-top:10px;font-size:12px">Une attestation PDF (ton nom, la date, l'heure, ta signature et le texte du livret) est rangée dans ton dossier du personnel.</div></div>`}
   </div>`;
+}
+// ---- Signature au doigt (canvas) ----
+let SIG_VIDE=true;
+function initSig(){
+  const c=$('liv-sig'); if(!c) return;
+  const r=c.getBoundingClientRect(), k=window.devicePixelRatio||1;
+  c.width=r.width*k; c.height=r.height*k;
+  const x=c.getContext('2d'); x.scale(k,k); x.lineWidth=2.4; x.lineCap='round'; x.lineJoin='round'; x.strokeStyle='#111';
+  SIG_VIDE=true; let on=false;
+  const pt=e=>{const b=c.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top];};
+  c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);const[a,b]=pt(e);x.beginPath();x.moveTo(a,b);};
+  c.onpointermove=e=>{if(!on)return;const[a,b]=pt(e);x.lineTo(a,b);x.stroke();SIG_VIDE=false;};
+  c.onpointerup=c.onpointercancel=()=>{on=false;};
+}
+function effacerSig(){ initSig(); }
+function sigImage(){ // réduit à 500 px de large, PNG
+  const c=$('liv-sig'), o=document.createElement('canvas'), w=500, h=Math.round(500*c.height/c.width);
+  o.width=w; o.height=h; const x=o.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.drawImage(c,0,0,w,h);
+  return o.toDataURL('image/png');
 }
 async function validerLivret(){
   if(!$('liv-ok').checked){ toast('Coche la case pour valider'); return; }
-  const data={ empId:EMP_ID, empNom:empNom(), version:Number(LIVRET.version||1), date:firebase.firestore.FieldValue.serverTimestamp() };
+  if(SIG_VIDE){ toast('Signe dans le cadre blanc avec ton doigt'); return; }
+  const data={ empId:EMP_ID, empNom:empNom(), version:Number(LIVRET.version||1), date:firebase.firestore.FieldValue.serverTimestamp(),
+    signature:sigImage(), heureLocale:new Date().toISOString(), appareil:navigator.userAgent.slice(0,160),
+    texte:(LIVRET.sections||[]).map(x=>({groupe:x.groupe||'livret',titre:x.titre||'',texte:x.texte||''})) };
   try{
     await db.collection('livret-lectures').doc(EMP_ID).set(data);
     LECTURE={...data, date:{toDate:()=>new Date()}};
@@ -559,7 +585,7 @@ function renderView(v){
   else if(v==='echange') b.innerHTML=vueEchange();
   else if(v==='admin') b.innerHTML=vueAdmin();
   else if(v==='mesdem') b.innerHTML=vueMesDem();
-  else if(v==='livret') b.innerHTML=vueLivret();
+  else if(v==='livret'){ b.innerHTML=vueLivret(); setTimeout(initSig,50); }
   // rebrancher les handlers de formulaires
   bindForms(v);
 }
