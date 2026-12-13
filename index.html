@@ -157,7 +157,7 @@
         <div class="hello" id="h-hello">Bonjour</div>
         <div class="uname" id="h-name">—</div>
       </div>
-      <div class="build">v.13/12/2026 15:08<br><span id="h-conndot">●</span> en ligne</div>
+      <div class="build">v.13/12/2026 15:31<br><span id="h-conndot">●</span> en ligne</div>
     </div>
     <div class="stats">
       <div class="stat"><div class="ic">🗓️</div><div class="lb">Cette semaine</div><div class="vl" id="st-week">—</div></div>
@@ -246,7 +246,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script>
 // ════════════════════════════════════════════════
-//  Moule & Smile — Espace équipier  ·  v.13/12/2026 15:08
+//  Moule & Smile — Espace équipier  ·  v.13/12/2026 15:31
 //  Projet Firebase : pointagemarmitebleue (partagé pointeuse + planning)
 // ════════════════════════════════════════════════
 firebase.initializeApp({
@@ -409,6 +409,7 @@ function ouvrirValidation(){ window.open('https://cevapizza11.github.io/planning
 // ---------- LIVRET D'ACCUEIL (13/12/2026) ----------
 // Contenu : Firestore livret/contenu (modifiable par le gérant dans Recrutement › Réglages), sinon livret-defaut.js
 // Lecture validée : Firestore livret-lectures/<id équipier> = {version, date}. Nouvelle version du livret = à revalider.
+const REC_API='https://script.google.com/macros/s/AKfycbxw5zy_6VKvxQIjzvUiHkPeLwT1UFTQPSdpyVUo4tAQN7uy72OqPYSJxkEkA7Ya3eotgg/exec';
 let LIVRET = window.LIVRET_DEFAUT || {version:1,sections:[]}, LECTURE = null;
 async function chargerLivret(){
   try{ const d=await db.collection('livret').doc('contenu').get(); if(d.exists && (d.data().sections||[]).length) LIVRET=d.data(); }catch(e){ console.warn('livret',e); }
@@ -478,6 +479,8 @@ async function validerLivret(){
     await db.collection('livret-lectures').doc(EMP_ID).set(data);
     LECTURE={...data, date:{toDate:()=>new Date()}};
     toast('Merci ! Livret validé ✓'); majTuileLivret();
+    // Prévient le script Recrutement : il relit la validation dans Firebase et range l'attestation PDF signée dans le dossier
+    try{ fetch(REC_API,{method:'POST',mode:'no-cors',body:JSON.stringify({action:'livret_signe',empId:EMP_ID})}).catch(()=>{}); }catch(e){}
   }catch(e){ toast('Impossible d\'enregistrer : la base doit être mise à jour (règles)'); console.warn(e); }
 }
 
