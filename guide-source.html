@@ -24,7 +24,7 @@
 
 <h1>Moule <span class="gold">&amp;</span> Smile — <span class="gold">Espace équipier</span></h1>
 <div class="sub">Guide de l'application (fonctionnement, réglages, règles)</div>
-<div class="stamp">Version du guide : 03/12/2026 · Appli en ligne : https://cevapizza11.github.io/equipier/</div>
+<div class="stamp">Version du guide : 13/12/2026 · Appli en ligne : https://cevapizza11.github.io/equipier/</div>
 
 <h2>1. À quoi ça sert</h2>
 <p>L'Espace équipier est l'application sur le <b>téléphone personnel de chaque équipier</b>. Elle se branche sur les mêmes données que la Pointeuse et le Planning (projet Firebase <code>pointagemarmitebleue</code>). L'équipier y voit son planning et envoie ses demandes ; le responsable les valide depuis le Planning.</p>
@@ -36,6 +36,7 @@
   <tr><td>🔄 Échange de créneau</td><td>Propose un de ses créneaux à l'échange</td><td>Onglet « Demandes »</td></tr>
   <tr><td>📥 Administratif</td><td>Envoie la photo de son arrêt de travail</td><td>Onglet « Demandes » › Arrêts</td></tr>
   <tr><td>📨 Mes demandes</td><td>Suit le statut de ses demandes (en attente / acceptée / refusée)</td><td>—</td></tr>
+  <tr><td>📘 Livret d'accueil &amp; hygiène</td><td>Lit le livret (8 rubriques) et les 5 fiches hygiène, puis appuie sur « J'ai lu et j'accepte »</td><td>Recrutement : étape Démarrage (case cochée toute seule) et Réglages › Livret</td></tr>
 </table>
 
 <h2>2. Comment un équipier installe son espace (self-service)</h2>
@@ -57,6 +58,16 @@
   <li>Le bouton <i>« Tout l'historique »</i> affiche aussi les demandes déjà traitées.</li>
 </ul>
 
+<h2>3 bis. Le livret d'accueil (depuis le 13/12/2026)</h2>
+<ul>
+  <li>La tuile <b>📘 Livret d'accueil &amp; hygiène</b> affiche une pastille rouge <b>« À lire »</b> tant que l'équipier n'a pas validé la version en cours.</li>
+  <li>Rubriques du livret : Bienvenue, Le restaurant et les contacts, Ton poste et le service, Horaires/pointage/pauses/repas, Tenue, Règles de la maison, Sécurité, Paie/congés/médecine du travail. Fiches hygiène : mains/tenue/santé, températures, moules, friture et allergènes, DLC/nettoyage/HACCP.</li>
+  <li>En bas : case à cocher + bouton <b>« J'ai lu et j'accepte »</b>. La validation (nom, date, version) est enregistrée dans Firestore <code>livret-lectures</code>.</li>
+  <li><b>Modifier le texte</b> : appli <b>Recrutement › ⚙️ Réglages › « Modifier le livret / voir les validations »</b>. « Publier » crée une nouvelle version : tous les équipiers voient de nouveau « À lire » et doivent revalider. « Corriger une faute » enregistre sans redemander la validation.</li>
+  <li>Dans Recrutement, à l'étape <b>Démarrage</b>, la case « Livret d'accueil » se coche toute seule quand l'équipier a validé.</li>
+  <li>La <b>formation hygiène du premier jour</b> se fait toujours en vrai avec Thomas (document « Formation hygiène » + quiz + attestation papier signée) : le livret dans l'appli sert de rappel.</li>
+</ul>
+
 <h2>4. Réglages à faire une seule fois (Firebase)</h2>
 <p>Projet Firebase : <code>pointagemarmitebleue</code> (propriétaire : cevapizza11@gmail.com).</p>
 <h3>a) Connexion « Anonyme »</h3>
@@ -65,14 +76,15 @@
 <p>Firestore › Règles : utiliser le fichier <code>regles-firestore.txt</code> (dans le dépôt <code>equipier</code>). Résumé :</p>
 <ul>
   <li>Le gérant (tmjumeaux@gmail.com) garde un accès total.</li>
-  <li>L'équipier (anonyme) peut seulement : lire SA fiche, lire le planning et les absences, déposer ses demandes et son arrêt.</li>
+  <li>L'équipier (anonyme) peut seulement : lire SA fiche, lire le planning et les absences, lire le livret, enregistrer SA validation du livret, déposer ses demandes et son arrêt.</li>
+  <li>Règles mises à jour le <b>13/12/2026</b> (collections <code>livret</code> et <code>livret-lectures</code>) : à republier dans la console.</li>
   <li>Il ne peut <b>pas</b> lister toute l'équipe, ni lire les données privées, ni modifier le planning. L'arrêt (donnée médicale) n'est lisible que par le gérant.</li>
 </ul>
 
 <h2>5. Règles &amp; sécurité</h2>
 <ul>
   <li><b>Identité</b> : lien perso par équipier (<code>…/equipier/#moi/&lt;id&gt;</code>) + code PIN de la Pointeuse. Pas de mot de passe à retenir.</li>
-  <li><b>Collections utilisées</b> : <code>employees</code> (lecture fiche), <code>marmite-planning</code> (planning), <code>absences</code>, <code>demandes</code> (congé/indispo/dépannage/échange), <code>arrets</code> (médical, gérant seul).</li>
+  <li><b>Collections utilisées</b> : <code>employees</code> (lecture fiche), <code>marmite-planning</code> (planning), <code>absences</code>, <code>demandes</code> (congé/indispo/dépannage/échange), <code>arrets</code> (médical, gérant seul), <code>livret</code> (texte, gérant écrit), <code>livret-lectures</code> (validations, gérant seul lit la liste).</li>
   <li><b>Garde-fou confidentialité</b> : un équipier lit une fiche à la fois (pas la liste de l'équipe) ; les arrêts ne sont lisibles que par le responsable.</li>
 </ul>
 <div class="warn"><b>Limite connue (V1) :</b> l'arrêt de travail arrive dans le Planning (onglet Demandes), mais n'est <b>pas encore copié automatiquement dans le dossier Drive</b> de l'équipier. Prévu en V2 (petit connecteur Drive). Point de sécurité : les codes PIN à 4 chiffres ne sont pas « blindés » ; la vraie protection est que le responsable valide chaque demande. Un mini-serveur (Cloud Function) pourra être ajouté en V2 si besoin.</div>
@@ -82,6 +94,7 @@
   <tr><th>Fichier</th><th>Rôle</th></tr>
   <tr><td><code>index.html</code></td><td>L'application entière</td></tr>
   <tr><td><code>sw.js</code></td><td>Service worker (installation / hors-ligne). Changer le numéro de cache à chaque livraison.</td></tr>
+  <tr><td><code>livret-defaut.js</code></td><td>Texte du livret par défaut (utilisé tant qu'aucune version n'est publiée depuis Recrutement)</td></tr>
   <tr><td><code>manifest.json</code></td><td>Icône et nom de l'appli installée</td></tr>
   <tr><td><code>icon-equipier.png / -180.png</code></td><td>Icônes</td></tr>
   <tr><td><code>regles-firestore.txt</code></td><td>Les règles Firestore à coller dans la console</td></tr>

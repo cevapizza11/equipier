@@ -102,6 +102,14 @@
   .loader{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
   .info{background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:12px;font-size:13px;color:var(--text-2);line-height:1.5}
+  .liv details{background:var(--surface);border:1px solid var(--line);border-radius:13px;margin-bottom:10px}
+  .liv summary{list-style:none;padding:14px;font-weight:700;font-size:15px;display:flex;gap:10px;align-items:center;cursor:pointer}
+  .liv summary::-webkit-details-marker{display:none}
+  .liv summary:after{content:'›';margin-left:auto;color:var(--text-2);transition:.2s}
+  .liv details[open] summary:after{transform:rotate(90deg)}
+  .liv .lt{padding:0 14px 14px;font-size:14px;line-height:1.55;color:#ddd}
+  .liv .lt ul{margin:6px 0;padding-left:20px}.liv .lt li{margin:4px 0}.liv .lt p{margin:8px 0}
+  .liv h3{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin:18px 2px 8px}
   .photo-prev{width:100%;border-radius:11px;margin-top:10px;border:1px solid var(--line)}
 </style>
 </head>
@@ -149,7 +157,7 @@
         <div class="hello" id="h-hello">Bonjour</div>
         <div class="uname" id="h-name">—</div>
       </div>
-      <div class="build">v.04/12/2026 13:55<br><span id="h-conndot">●</span> en ligne</div>
+      <div class="build">v.13/12/2026 13:59<br><span id="h-conndot">●</span> en ligne</div>
     </div>
     <div class="stats">
       <div class="stat"><div class="ic">🗓️</div><div class="lb">Cette semaine</div><div class="vl" id="st-week">—</div></div>
@@ -199,6 +207,13 @@
         <div class="td">Suivre mes demandes en cours</div>
         <div class="badge hidden" id="bd-dem">0</div>
       </button>
+      <button class="tile" onclick="openView('livret')" style="grid-column:1 / -1;min-height:92px">
+        <div class="bar" style="background:var(--gold)"></div>
+        <div class="tic">📘</div>
+        <div class="tt">LIVRET D'ACCUEIL &amp; HYGIÈNE</div>
+        <div class="td" id="td-livret">Les règles de la maison et l'essentiel de l'hygiène</div>
+        <div class="badge hidden" id="bd-livret">À lire</div>
+      </button>
       <button class="tile hidden" id="tile-chef" onclick="ouvrirValidation()" style="grid-column:1 / -1">
         <div class="bar" style="background:var(--gold)"></div>
         <div class="tic">👑</div>
@@ -224,13 +239,14 @@
 
 <div id="toast" class="toast"></div>
 
+<script src="livret-defaut.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script>
 // ════════════════════════════════════════════════
-//  Moule & Smile — Espace équipier  ·  v.04/12/2026 13:55
+//  Moule & Smile — Espace équipier  ·  v.13/12/2026 13:59
 //  Projet Firebase : pointagemarmitebleue (partagé pointeuse + planning)
 // ════════════════════════════════════════════════
 firebase.initializeApp({
@@ -384,10 +400,60 @@ function entrer(){
   $('h-hello').textContent = hr<12?'Bonjour':(hr<18?'Bon après-midi':'Bonsoir');
   if(estChef()){ $('h-hello').textContent = '👑 Mode responsable'; $('tile-chef').classList.remove('hidden'); }
   ecouter();
+  chargerLivret();
   initNotifs();
 }
 function estChef(){ return EMP && (EMP.role==='chef' || EMP.isManager===true); }
 function ouvrirValidation(){ window.open('https://cevapizza11.github.io/planningmarmite/#demandes', '_blank'); }
+
+// ---------- LIVRET D'ACCUEIL (13/12/2026) ----------
+// Contenu : Firestore livret/contenu (modifiable par le gérant dans Recrutement › Réglages), sinon livret-defaut.js
+// Lecture validée : Firestore livret-lectures/<id équipier> = {version, date}. Nouvelle version du livret = à revalider.
+let LIVRET = window.LIVRET_DEFAUT || {version:1,sections:[]}, LECTURE = null;
+async function chargerLivret(){
+  try{ const d=await db.collection('livret').doc('contenu').get(); if(d.exists && (d.data().sections||[]).length) LIVRET=d.data(); }catch(e){ console.warn('livret',e); }
+  try{ const l=await db.collection('livret-lectures').doc(EMP_ID).get(); LECTURE = l.exists ? l.data() : null; }catch(e){ console.warn('lecture',e); }
+  majTuileLivret();
+}
+function livretValide(){ return LECTURE && Number(LECTURE.version)===Number(LIVRET.version||1); }
+function majTuileLivret(){
+  const ok=livretValide();
+  $('bd-livret').classList.toggle('hidden', ok);
+  $('td-livret').textContent = ok ? ('Lu et accepté le '+dateLecture()+' ✓') : 'À lire et à valider — les règles de la maison et l\'hygiène';
+  if(curView==='livret') renderView('livret');
+}
+function dateLecture(){ const d=LECTURE&&LECTURE.date; const x=d&&d.toDate?d.toDate():null; return x?x.toLocaleDateString('fr-FR'):'aujourd\'hui'; }
+function mdLivret(t){
+  const enl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+  return String(t||'').split(/\n\s*\n/).map(bloc=>{
+    const l=bloc.split('\n').filter(x=>x.trim());
+    const puces=l.filter(x=>/^\s*-\s+/.test(x));
+    if(puces.length && puces.length===l.length) return '<ul>'+l.map(x=>'<li>'+enl(x.replace(/^\s*-\s+/,''))+'</li>').join('')+'</ul>';
+    if(puces.length){ const tete=l.filter(x=>!/^\s*-\s+/.test(x)); return '<p>'+tete.map(enl).join('<br>')+'</p><ul>'+puces.map(x=>'<li>'+enl(x.replace(/^\s*-\s+/,''))+'</li>').join('')+'</ul>'; }
+    return '<p>'+l.map(enl).join('<br>')+'</p>';
+  }).join('');
+}
+function vueLivret(){
+  const secs=LIVRET.sections||[];
+  const bloc=g=>secs.filter(x=>(x.groupe||'livret')===g).map(x=>`<details><summary><span style="font-size:22px">${esc(x.icone||'📄')}</span>${esc(x.titre)}</summary><div class="lt">${mdLivret(x.texte)}</div></details>`).join('');
+  const ok=livretValide();
+  return `<div class="liv">
+    ${ok?`<div class="info" style="border-color:#2f5a3f;color:var(--green)">✓ Tu as lu et accepté ce livret le ${dateLecture()}.</div>`:`<div class="info">Lis chaque rubrique (touche-la pour l'ouvrir), puis valide en bas de la page.</div>`}
+    <h3>Livret d'accueil</h3>${bloc('livret')}
+    <h3>Hygiène et sécurité alimentaire</h3>${bloc('hygiene')}
+    ${ok?'':`<div class="card" style="margin-top:16px"><label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45"><input type="checkbox" id="liv-ok" style="width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--gold)"> J'ai lu le livret d'accueil et les règles d'hygiène, je les ai compris et je m'engage à les respecter.</label>
+    <button class="btn" onclick="validerLivret()">✅ J'ai lu et j'accepte</button></div>`}
+  </div>`;
+}
+async function validerLivret(){
+  if(!$('liv-ok').checked){ toast('Coche la case pour valider'); return; }
+  const data={ empId:EMP_ID, empNom:empNom(), version:Number(LIVRET.version||1), date:firebase.firestore.FieldValue.serverTimestamp() };
+  try{
+    await db.collection('livret-lectures').doc(EMP_ID).set(data);
+    LECTURE={...data, date:{toDate:()=>new Date()}};
+    toast('Merci ! Livret validé ✓'); majTuileLivret();
+  }catch(e){ toast('Impossible d\'enregistrer : la base doit être mise à jour (règles)'); console.warn(e); }
+}
 
 // ---------- LISTENERS FIRESTORE ----------
 function ecouter(){
@@ -482,7 +548,7 @@ function compteEchange(){
 let curView=null;
 function openView(v){ curView=v; renderView(v); $('view').classList.add('on'); }
 function closeView(){ $('view').classList.remove('on'); curView=null; }
-const TITRES={horaires:'🗓️ Mes horaires',conges:'🏖️ Congés & indispos',depannage:'🆘 Dépannage',echange:'🔄 Échange de créneau',admin:'📥 Administratif',mesdem:'📨 Mes demandes'};
+const TITRES={livret:'📘 Livret d\'accueil',horaires:'🗓️ Mes horaires',conges:'🏖️ Congés & indispos',depannage:'🆘 Dépannage',echange:'🔄 Échange de créneau',admin:'📥 Administratif',mesdem:'📨 Mes demandes'};
 
 function renderView(v){
   $('v-title').textContent=TITRES[v]||'';
@@ -493,6 +559,7 @@ function renderView(v){
   else if(v==='echange') b.innerHTML=vueEchange();
   else if(v==='admin') b.innerHTML=vueAdmin();
   else if(v==='mesdem') b.innerHTML=vueMesDem();
+  else if(v==='livret') b.innerHTML=vueLivret();
   // rebrancher les handlers de formulaires
   bindForms(v);
 }

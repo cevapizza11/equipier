@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// RÈGLES DU PROJET « pointagemarmitebleue » — mise à jour 03/12/2026
+// RÈGLES DU PROJET « pointagemarmitebleue » — mise à jour 13/12/2026 (livret d'accueil)
 // Ce projet sert à TROIS applis : POINTEUSE, PLANNING et ESPACE ÉQUIPIER.
 //   - Gérant (tmjumeaux@gmail.com, appareils activés) : accès total, comme avant.
 //   - Équipiers (téléphones perso) : connexion ANONYME, accès très limité :
@@ -65,6 +65,20 @@ service cloud.firestore {
     match /pushTokens/{id} {
       allow create, update: if gerant() || equipier();
       allow read, delete: if gerant();
+    }
+
+    // Livret d'accueil (texte) : l'équipier lit, seul le gérant modifie (depuis Recrutement › Réglages)
+    match /livret/{doc} {
+      allow read:  if gerant() || equipier();
+      allow write: if gerant();
+    }
+
+    // Lecture du livret validée par l'équipier (« J'ai lu et j'accepte ») :
+    // l'équipier enregistre SA validation, seul le gérant consulte la liste
+    match /livret-lectures/{empId} {
+      allow get:            if gerant() || equipier();
+      allow create, update: if gerant() || equipier();
+      allow list, delete:   if gerant();
     }
 
     // Tout le reste (punches, anomalies, settings, contrats-modeles, etc.) : gérant seul
